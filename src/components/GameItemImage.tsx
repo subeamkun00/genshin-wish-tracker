@@ -1,10 +1,11 @@
+
 import { useState } from "react";
-import { getGameImage, type GameImageKind, type GameImageVariant } from "../lib/gameImages";
+import { getGameItemImageSrc } from "../lib/gameImages";
 
 type Props = {
   name: string;
-  kind: GameImageKind;
-  variant?: GameImageVariant;
+  kind: string;
+  variant?: "portrait" | "icon";
   className?: string;
   alt?: string;
 };
@@ -17,11 +18,14 @@ export default function GameItemImage({
   alt,
 }: Props) {
   const [failed, setFailed] = useState(false);
-  const src = getGameImage(name, kind, variant);
+
+  const src = getGameItemImageSrc(name, kind, variant);
 
   if (!src || failed) {
     return (
-      <div className={`flex items-center justify-center bg-gradient-to-br from-indigo-900 to-slate-950 text-sm font-bold text-indigo-200 ${className}`}>
+      <div
+        className={`flex items-center justify-center bg-gradient-to-br from-indigo-900 to-slate-950 text-sm font-bold text-indigo-200 ${className}`}
+      >
         {name.slice(0, 1).toUpperCase()}
       </div>
     );

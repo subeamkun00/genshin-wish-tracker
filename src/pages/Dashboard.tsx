@@ -87,7 +87,6 @@ export default function Dashboard() {
   const five = wishes.filter((w) => w.rarity === 5).length;
   const four = wishes.filter((w) => w.rarity === 4).length;
   const three = wishes.filter((w) => w.rarity === 3).length;
-  const primogems = total * 160;
   const recent = wishes.slice(0, 5);
   const recentFiveStars = wishes.filter((w) => w.rarity === 5 && w.banner_type !== "standard").slice(0, 5);
   const characterStats = calculateCharacterGachaStats(wishes);
