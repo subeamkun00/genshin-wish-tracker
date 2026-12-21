@@ -200,4 +200,4 @@ Genshin Impact เป็นเครื่องหมายการค้า�
 
 ---
 
-<p align="center">   Made with ❤️ for Genshin Impact Players \</p>
+<p align="center">   Made with ❤️ for Genshin Impact Players </p>
