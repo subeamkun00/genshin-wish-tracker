@@ -1,0 +1,135 @@
+@import "tailwindcss";
+*{box-sizing:border-box}
+html{min-width:320px;width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;min-width:320px;min-height:100vh;width:100%;overflow-x:hidden;background:#0b1028;color:#f8f7ff;font-family:Inter,"Noto Sans Thai",Arial,Helvetica,sans-serif}
+button{cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #b49aff;outline-offset:3px}
+img,svg,video,canvas{max-width:100%}input,select,textarea{max-width:100%;min-width:0}
+.overflow-x-auto{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}.overflow-x-auto table{min-width:640px}
+.gw-app{background:radial-gradient(ellipse at 70% 0%,rgba(68,75,165,.35),transparent 36%),radial-gradient(ellipse at 5% 55%,rgba(91,49,151,.18),transparent 35%),#0b1028;color:#f8f7ff}
+.gw-sidebar{background:linear-gradient(180deg,#10152f 0%,#0b1026 70%,#0a0e20 100%);border-right:1px solid rgba(170,170,255,.18);box-shadow:12px 0 40px rgba(0,0,0,.22)}
+.gw-logo{color:#e9d7ff;text-shadow:0 0 18px #a78bfa;background:radial-gradient(circle,rgba(167,139,250,.28),transparent 70%);font-size:54px}
+.gw-nav-active{background:linear-gradient(100deg,#693ac0,#48319a);box-shadow:0 8px 24px rgba(91,55,173,.28);border:1px solid rgba(221,203,255,.2)}
+.gw-paimon{background-image:linear-gradient(0deg,rgba(8,13,34,.1),rgba(8,13,34,.1)),url('/images/reference/paimon-sidebar.webp');background-size:cover;background-position:center 35%;border:1px solid rgba(200,180,255,.18)}
+.gw-header{background:linear-gradient(180deg,rgba(10,15,39,.92),rgba(10,15,39,.25));}
+.gw-mobile-bar{background:#0d1330;border-bottom:1px solid rgba(180,170,255,.15)}
+.gw-dashboard{color:#f8f7ff}
+.gw-hero{background-color:#151b4b;background-image:linear-gradient(90deg,rgba(10,15,48,.96) 0%,rgba(14,20,61,.82) 38%,rgba(16,19,55,.18) 100%),url('/images/backgrounds/hero-fontaine-night.png');background-position:center,center 52%;background-size:cover;background-repeat:no-repeat;box-shadow:0 16px 40px rgba(0,0,0,.22)}
+.gw-hero:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(0deg,rgba(9,13,35,.28),transparent 60%);pointer-events:none}
+.gw-panel{position:relative;min-width:0;overflow:hidden;border:1px solid rgba(170,166,255,.27);border-radius:17px;background:linear-gradient(145deg,rgba(31,37,78,.94),rgba(17,22,51,.96));box-shadow:0 10px 30px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035)}
+.gw-total-card{background:linear-gradient(105deg,rgba(43,31,96,.98),rgba(40,36,96,.88) 55%,rgba(27,27,71,.75));}
+.gw-gem{color:#f7d8ff;text-shadow:0 0 20px #a78bfa;background:radial-gradient(circle,rgba(248,220,255,.25),rgba(135,92,224,.15) 55%,transparent 70%);border:1px solid rgba(255,255,255,.1)}
+.gw-banner{background:linear-gradient(90deg,rgba(30,38,91,.2),rgba(35,35,95,.18)),url('/images/reference/banner-card.webp') center/cover;border:1px solid rgba(200,200,255,.25)}
+.gw-select{background:#171d43;border:1px solid rgba(177,167,255,.25);color:#fff}.gw-select option{background:#171d43;color:white}
+.gw-recent-row{background:rgba(255,255,255,.045);border:1px solid rgba(200,190,255,.055)}
+.gw-character-card{border:1px solid rgba(191,176,255,.28);background:linear-gradient(180deg,#272d5a,#171b3b);box-shadow:0 5px 16px rgba(0,0,0,.16)}
+.gw-donut{display:grid;width:112px;height:112px;place-items:center;border-radius:50%;position:relative}.gw-donut-hole{display:flex;width:70px;height:70px;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:#171b3b}
+.gw-footer-art{background:linear-gradient(90deg,rgba(17,20,57,.12),rgba(17,20,57,.08)),url('/images/backgrounds/teyvat-shrine-alternate.png') center 58%/cover;box-shadow:inset 0 0 0 1000px rgba(15,17,52,.12)}
+.gw-nebula-panel{background-image:linear-gradient(110deg,rgba(20,25,65,.88),rgba(20,22,58,.76)),url('/images/backgrounds/card-nebula.png');background-size:cover;background-position:center}
+.gw-mini-stat{border:1px solid rgba(170,166,255,.15);border-radius:12px;background:rgba(255,255,255,.045);padding:14px}.gw-mini-stat p{font-size:12px;color:rgba(220,220,255,.65)}.gw-mini-stat strong{display:block;margin-top:7px;font-size:26px;font-weight:900;color:#c8a9ff}
+/* Existing pity and weapon tracker components inherit the new visual theme. */
+.gw-dashboard .rounded-2xl.border{border-color:rgba(170,166,255,.24)}
+@media(max-width:767px){.gw-hero{background-position:center,62% center}.gw-hero > div > div:first-child{max-width:78%}.gw-paimon{height:115px}.gw-header{min-height:60px}.gw-dashboard .gw-panel{border-radius:14px}}
+@media(max-width:420px){.gw-hero{min-height:150px}.gw-hero > div > div:first-child{max-width:88%}.gw-hero h1{font-size:1.35rem}.gw-hero p{font-size:11px}.gw-donut{width:90px;height:90px}.gw-donut-hole{width:58px;height:58px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* Dark glass treatment for the existing pity and weapon tracker panels. */
+.gw-dashboard .rounded-2xl.border.bg-white,
+.gw-dashboard section.rounded-2xl.border.bg-white{background:linear-gradient(145deg,rgba(31,37,78,.94),rgba(17,22,51,.96))!important;border-color:rgba(170,166,255,.24)!important;color:#f8f7ff!important}
+.gw-dashboard .bg-amber-50,.gw-dashboard .bg-purple-50,.gw-dashboard .bg-blue-50,.gw-dashboard .bg-gray-50{background:rgba(255,255,255,.055)!important}
+.gw-dashboard .text-gray-900,.gw-dashboard .text-gray-800,.gw-dashboard .text-gray-700,.gw-dashboard .text-gray-600,.gw-dashboard .text-gray-500{color:#e2e4ff!important}
+.gw-dashboard .text-gray-400{color:rgba(211,213,255,.58)!important}
+.gw-dashboard input,.gw-dashboard select{background:#171d43!important;color:#fff!important;border-color:rgba(177,167,255,.25)!important}
+.gw-dashboard input::placeholder{color:rgba(220,220,255,.45)!important}
+.gw-dashboard .border-gray-100,.gw-dashboard .border-gray-200,.gw-dashboard .border-gray-50{border-color:rgba(170,166,255,.16)!important}
+.gw-dashboard .bg-gray-100{background:rgba(255,255,255,.1)!important}
+.gw-dashboard .bg-purple-500{background:#9560e8!important}
+.gw-dashboard .bg-amber-400{background:#f5c451!important}
+.gw-dashboard .bg-amber-500{background:#b98224!important}
+.gw-dashboard .bg-red-50{background:rgba(127,29,29,.25)!important}
+
+/* Phase 20.5 — Dashboard layout alignment to the supplied reference */
+@media (min-width: 768px) {
+  .gw-content:has(.gw-dashboard) > .gw-header {
+    position: absolute;
+    z-index: 35;
+    top: 8px;
+    right: 22px;
+    width: auto;
+    min-height: 48px;
+    padding: 4px 0;
+    background: transparent;
+  }
+  .gw-content:has(.gw-dashboard) > .gw-main {
+    padding: 0 24px 32px;
+  }
+  .gw-content:has(.gw-dashboard) .gw-dashboard {
+    padding: 0 0 28px;
+    gap: 16px;
+  }
+  .gw-content:has(.gw-dashboard) .gw-hero {
+    min-height: 220px;
+    margin: 0 -24px;
+    border-top: 0;
+    border-left: 0;
+    border-right: 0;
+    border-radius: 0 0 16px 16px;
+  }
+  .gw-content:has(.gw-dashboard) .gw-hero > div:nth-child(2) {
+    min-height: 220px;
+    padding-top: 66px;
+  }
+  .gw-content:has(.gw-dashboard) .gw-dashboard > section:nth-of-type(2) {
+    margin-top: 0;
+  }
+}
+@media (max-width: 767px) {
+  .gw-content:has(.gw-dashboard) > .gw-header {
+    position: relative;
+    min-height: 54px;
+  }
+  .gw-content:has(.gw-dashboard) .gw-hero { min-height: 170px; }
+  .gw-content:has(.gw-dashboard) .gw-hero > div:nth-child(2) { min-height: 170px; padding-top: 24px; }
+}
+.gw-sidebar { width: 180px; }
+.gw-dashboard .gw-panel { border-radius: 16px; }
+.gw-dashboard .gw-character-card { min-height: 210px; }
+.gw-dashboard .gw-character-card img { image-rendering: auto; }
+
+
+/* Phase 20.10 — Game Accounts page dark theme overrides */
+.gw-accounts{color:#f8f7ff!important}
+.gw-accounts .bg-white{background:linear-gradient(145deg,rgba(31,37,78,.96),rgba(17,22,51,.98))!important;border:1px solid rgba(170,166,255,.25)!important;color:#f8f7ff!important;box-shadow:0 12px 34px rgba(0,0,0,.2)!important}
+.gw-accounts .text-gray-900,.gw-accounts .text-gray-800,.gw-accounts .text-gray-700,.gw-accounts .text-gray-600,.gw-accounts .text-gray-500{color:#e2e4ff!important}
+.gw-accounts .text-gray-400{color:rgba(218,220,255,.62)!important}
+.gw-accounts input,.gw-accounts select{background:#111936!important;color:#f8f7ff!important;border:1px solid rgba(177,167,255,.25)!important;border-radius:12px}
+.gw-accounts input::placeholder{color:rgba(214,216,255,.42)!important}
+.gw-accounts select option{background:#111936!important;color:#fff!important}
+.gw-accounts .border-gray-300,.gw-accounts .border-gray-200,.gw-accounts .border-gray-100{border-color:rgba(177,167,255,.22)!important}
+.gw-accounts .hover\\:bg-gray-50:hover{background:rgba(255,255,255,.08)!important}
+.gw-accounts .bg-purple-100{background:rgba(139,92,246,.2)!important}
+.gw-accounts .text-purple-700{color:#d8c7ff!important}
+.gw-accounts .text-purple-600{color:#c4a5ff!important}
+.gw-accounts a.inline-flex{background:rgba(31,37,78,.9)!important;color:#e9e5ff!important;border-color:rgba(177,167,255,.25)!important}
+.gw-accounts button.border{border-color:rgba(177,167,255,.25)!important;color:#e9e5ff}
+.gw-accounts button.border-red-200{border-color:rgba(248,113,113,.3)!important;color:#fda4af!important}
+.gw-accounts button.border-red-200:hover{background:rgba(127,29,29,.25)!important}
+.gw-accounts .text-red-600{color:#fda4af!important}
+.gw-accounts .text-green-600{color:#86efac!important}
+@media(max-width:640px){.gw-accounts{padding:16px!important}.gw-accounts .rounded-2xl{border-radius:15px!important}}
+
+
+/* Phase 20.15 — Wish History URL guide modal: opaque surface and isolated stacking context */
+.gw-guide-modal { isolation: isolate; }
+.gw-guide-modal-panel {
+  background: #0d1430 !important;
+  color: #f8f7ff !important;
+  opacity: 1 !important;
+  scrollbar-width: thin;
+  scrollbar-color: #6254a5 #111936;
+}
+.gw-guide-modal-panel h3 { color: #9280e7 !important; }
+.gw-guide-modal-panel p { color: #d43348; }
+.gw-guide-modal-panel code { color: #fafafa; overflow-wrap: anywhere; }
+.gw-guide-modal-panel::-webkit-scrollbar { width: 9px; }
+.gw-guide-modal-panel::-webkit-scrollbar-track { background: #111936; border-radius: 10px; }
+.gw-guide-modal-panel::-webkit-scrollbar-thumb { background: #6254a5; border-radius: 10px; border: 2px solid #111936; }

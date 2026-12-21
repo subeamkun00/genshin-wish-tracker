@@ -1,0 +1,124 @@
+/* Unified theme: navy night + Teyvat gold. Loaded after index.css. */
+:root{
+  --gw-night:#0b1028; --gw-deep:#10152f; --gw-panel:#161c44; --gw-panel-2:#1d2452;
+  --gw-line:rgba(170,166,255,.22); --gw-text:#f4f2ff; --gw-soft:#c9cbf0; --gw-mute:#9096c8;
+  --gw-gold:#e9c46a; --gw-violet:#9560e8;
+  --gw-display:"Cormorant Garamond","Noto Serif Thai",Georgia,serif;
+  --gw-body:"Noto Sans Thai",Inter,system-ui,sans-serif;
+}
+body{font-family:var(--gw-body);line-height:1.6}
+h1,h2,h3{font-family:var(--gw-display);letter-spacing:.01em}
+h1{font-weight:700}
+
+/* Sidebar: fix missing Paimon image, quieter active state */
+.gw-paimon{background-image:linear-gradient(0deg,rgba(8,13,34,.1),rgba(8,13,34,.1)),url('/images/reference/hero-paimon.webp')!important;background-position:center 20%}
+.gw-sidebar h1{font-family:var(--gw-display);font-size:1.35rem;color:var(--gw-gold)}
+.gw-nav-link{position:relative}
+.gw-nav-active{background:linear-gradient(100deg,rgba(105,58,192,.85),rgba(72,49,154,.85))!important}
+.gw-nav-active::before{content:"";position:absolute;left:-12px;top:20%;bottom:20%;width:3px;border-radius:3px;background:var(--gw-gold)}
+
+/* Panels: consistent radius, gold hairline on top edge */
+.gw-panel{border-radius:14px}
+.gw-panel::before{content:"";position:absolute;inset:0 0 auto 0;height:1px;background:linear-gradient(90deg,transparent,rgba(233,196,106,.45),transparent);pointer-events:none}
+
+/* Remap leftover neutral Tailwind greys/whites on every page to the navy palette */
+.gw-main .bg-white{background:linear-gradient(145deg,rgba(31,37,78,.94),rgba(17,22,51,.96))!important;color:var(--gw-text)!important;border-color:var(--gw-line)!important}
+.gw-main .bg-gray-950{background:#0a0f26!important}
+.gw-main .bg-gray-900{background:linear-gradient(145deg,rgba(31,37,78,.94),rgba(17,22,51,.96))!important}
+.gw-main .bg-gray-800{background:rgba(255,255,255,.07)!important}
+.gw-main .bg-gray-100,.gw-main .bg-gray-50{background:rgba(255,255,255,.07)!important}
+.gw-main .border-gray-800,.gw-main .border-gray-700,.gw-main .border-gray-300,.gw-main .border-gray-200,.gw-main .border-gray-100{border-color:var(--gw-line)!important}
+.gw-main .text-gray-900,.gw-main .text-gray-800,.gw-main .text-gray-700,.gw-main .text-gray-600,.gw-main .text-gray-300,.gw-main .text-gray-200,.gw-main .text-slate-100,.gw-main .text-slate-300{color:var(--gw-soft)!important}
+.gw-main .text-gray-500,.gw-main .text-gray-400,.gw-main .text-slate-400,.gw-main .text-slate-500{color:var(--gw-mute)!important}
+.gw-main .text-white{color:var(--gw-text)!important}
+.gw-main input,.gw-main select,.gw-main textarea{background:#111936;color:var(--gw-text);border:1px solid var(--gw-line);border-radius:10px}
+.gw-main input:focus,.gw-main select:focus,.gw-main textarea:focus{border-color:var(--gw-gold);outline:none;box-shadow:0 0 0 3px rgba(233,196,106,.18)}
+.gw-main .bg-purple-600{background:#7c4ddb!important}.gw-main .bg-purple-600:hover,.gw-main .bg-purple-700{background:#6a3fc4!important}
+.gw-main table{border-collapse:collapse}
+.gw-main thead th{color:var(--gw-mute);font-weight:600;font-size:.78rem}
+.gw-main tbody tr{border-color:rgba(170,166,255,.12)}
+.gw-main tbody tr:hover{background:rgba(255,255,255,.035)}
+.gw-main h1{font-size:clamp(1.7rem,2.6vw,2.2rem);color:var(--gw-text)}
+
+/* Scrollbars */
+*{scrollbar-width:thin;scrollbar-color:#5a4ea0 transparent}
+
+/* Login / Register */
+.gw-auth{min-height:100vh;display:grid;place-items:center;padding:24px;position:relative;isolation:isolate;
+  background:linear-gradient(180deg,rgba(9,13,38,.55),rgba(9,13,38,.92)),url('/images/backgrounds/teyvat-sakura-night.png') center/cover,#0b1028}
+.gw-auth-card{width:100%;max-width:420px;padding:32px;border-radius:18px;border:1px solid var(--gw-line);
+  background:linear-gradient(150deg,rgba(28,34,80,.92),rgba(14,19,46,.95));backdrop-filter:blur(14px);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.gw-auth-lang{display:inline-flex;padding:3px;border-radius:999px;border:1px solid var(--gw-line);background:rgba(17,23,53,.8)}
+.gw-auth-lang button{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700;color:var(--gw-mute)}
+.gw-auth-lang button[aria-pressed="true"]{background:var(--gw-violet);color:#fff}
+.gw-auth-title{font-family:var(--gw-display);font-size:2.3rem;font-weight:700;color:var(--gw-gold);line-height:1.1;text-align:center}
+.gw-auth-sub{margin-top:6px;text-align:center;color:var(--gw-mute);font-size:.92rem}
+.gw-auth label{display:block;margin-bottom:6px;font-size:.85rem;font-weight:600;color:var(--gw-soft)}
+.gw-auth input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--gw-line);background:#0e1431;color:var(--gw-text);transition:border-color .15s,box-shadow .15s}
+.gw-auth input::placeholder{color:rgba(201,203,240,.4)}
+.gw-auth input:focus{outline:none;border-color:var(--gw-gold);box-shadow:0 0 0 3px rgba(233,196,106,.18)}
+.gw-auth-btn{width:100%;padding:12px;border-radius:10px;font-weight:700;color:#1a1238;background:linear-gradient(180deg,#f1d58a,#e0b455);box-shadow:0 8px 22px rgba(233,196,106,.22);transition:filter .15s,transform .15s}
+.gw-auth-btn:hover{filter:brightness(1.06)}.gw-auth-btn:active{transform:translateY(1px)}.gw-auth-btn:disabled{opacity:.55;cursor:not-allowed}
+.gw-auth-err{color:#fda4af;font-size:.88rem}
+.gw-auth-ok{padding:12px;border-radius:10px;background:rgba(74,222,128,.1);border:1px solid rgba(74,222,128,.3);color:#bbf7d0;font-size:.88rem}
+.gw-auth-link{font-weight:700;color:var(--gw-gold)}
+@media(max-width:480px){.gw-auth-card{padding:24px 20px}}
+
+/* Action buttons (Wish History header) */
+.gw-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--gw-line);background:rgba(29,36,82,.75);color:var(--gw-text);font-size:.875rem;font-weight:600;transition:border-color .15s,background-color .15s,filter .15s}
+.gw-action svg{color:var(--gw-gold)}
+.gw-action:hover:not(:disabled){border-color:var(--gw-gold);background:rgba(233,196,106,.12)}
+.gw-action:focus-visible{outline:2px solid var(--gw-gold);outline-offset:2px}
+.gw-action:disabled{opacity:.45;cursor:not-allowed}
+.gw-action[aria-expanded="true"]{border-color:var(--gw-gold)}
+.gw-action-main{border-color:transparent;background:linear-gradient(180deg,#f1d58a,#e0b455);color:#1a1238;font-weight:700}
+.gw-action-main svg{color:#1a1238}
+.gw-action-main:hover:not(:disabled){background:linear-gradient(180deg,#f1d58a,#e0b455);filter:brightness(1.07)}
+
+.gw-action-danger{color:#fda4af;border-color:rgba(253,164,175,.35)}
+.gw-action-danger:hover:not(:disabled){border-color:#fda4af;background:rgba(244,63,94,.15)}
+/* Light hover colours left over from the light theme made text unreadable */
+.gw-main .hover\:bg-gray-50:hover,.gw-main .hover\:bg-gray-100:hover,.gw-main .hover\:bg-gray-200:hover,.gw-main .hover\:bg-blue-50:hover,.gw-main .hover\:bg-red-50:hover{background-color:rgba(255,255,255,.1)!important}
+
+/* Add character / weapon dialog */
+.gw-dialog{margin:auto;width:min(92vw,28rem);max-height:90vh;overflow:auto;padding:0;color:var(--gw-text);border:1px solid var(--gw-line);border-radius:20px;background:linear-gradient(160deg,#1b2250 0%,#10152f 55%);box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(233,196,106,.35)}
+.gw-dialog::backdrop{background:rgba(5,8,22,.78);backdrop-filter:blur(3px)}
+.gw-dialog[open]{animation:gw-dialog-in .18s ease-out}
+@keyframes gw-dialog-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.gw-dialog[open]{animation:none}}
+.gw-dialog-form{display:flex;flex-direction:column;gap:16px;padding:24px}
+.gw-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--gw-line)}
+.gw-dialog-head h2{margin:0;font-size:1.6rem;line-height:1.2;color:var(--gw-gold)}
+.gw-dialog-close{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid transparent;background:rgba(255,255,255,.06);color:var(--gw-soft);font-size:1.4rem;line-height:1;transition:background-color .15s,color .15s}
+.gw-dialog-close:hover{background:rgba(233,196,106,.16);color:var(--gw-gold)}
+.gw-dialog-close:focus-visible{outline:2px solid var(--gw-gold);outline-offset:2px}
+.gw-dialog-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:420px){.gw-dialog-grid{grid-template-columns:1fr}}
+.gw-field-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.gw-field-label{font-size:.8rem;font-weight:600;color:var(--gw-soft)}
+.gw-dialog .gw-field{width:100%;height:44px;padding:0 14px;font-size:.9rem;color:var(--gw-text);background:rgba(8,12,34,.7);border:1px solid var(--gw-line);border-radius:12px;transition:border-color .15s,box-shadow .15s}
+.gw-dialog .gw-field::placeholder{color:rgba(201,203,240,.4)}
+.gw-dialog .gw-field:hover{border-color:rgba(233,196,106,.45)}
+.gw-dialog .gw-field:focus{outline:none;border-color:var(--gw-gold);box-shadow:0 0 0 3px rgba(233,196,106,.18)}
+.gw-dialog select.gw-field{appearance:none;cursor:pointer;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23e9c46a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+.gw-dialog select.gw-field:invalid{color:rgba(201,203,240,.5)}
+.gw-dialog select option{background:#161c44;color:#fff}
+.gw-drop{position:relative;display:flex;align-items:center;gap:14px;padding:12px 14px;border:1.5px dashed rgba(233,196,106,.4);border-radius:14px;background:rgba(233,196,106,.05);cursor:pointer;transition:background-color .15s,border-color .15s}
+.gw-drop:hover,.gw-drop:focus-within{border-color:var(--gw-gold);background:rgba(233,196,106,.1)}
+.gw-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.gw-drop-icon,.gw-drop-thumb{flex:none;width:52px;height:52px;border-radius:12px}
+.gw-drop-icon{display:grid;place-items:center;font-size:1.5rem;color:var(--gw-gold);background:rgba(233,196,106,.14)}
+.gw-drop-thumb{object-fit:cover;border:1px solid var(--gw-line)}
+.gw-drop-text{display:flex;flex-direction:column;min-width:0}
+.gw-drop-text strong{font-size:.9rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gw-drop-text small{font-size:.75rem;color:var(--gw-mute)}
+.gw-dialog-error{margin:0;padding:10px 12px;border-radius:10px;font-size:.85rem;color:#fecdd3;background:rgba(244,63,94,.12);border:1px solid rgba(253,164,175,.3)}
+.gw-dialog-list{display:flex;flex-direction:column;gap:4px;margin:0;padding:14px 0 0;list-style:none;border-top:1px solid var(--gw-line);font-size:.875rem}
+.gw-dialog-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.gw-action-danger-link{color:#fda4af;font-size:.8rem;border-radius:6px;padding:2px 6px}
+.gw-action-danger-link:hover{background:rgba(253,164,175,.14)}
+/* keep dialog fields on-palette even inside pages that force input colors */
+.gw-dialog input.gw-field,.gw-dialog select.gw-field{background-color:rgba(8,12,34,.7)!important;color:var(--gw-text)!important;border:1px solid var(--gw-line)!important;border-radius:12px!important}
+.gw-dialog select.gw-field:invalid{color:rgba(201,203,240,.5)!important}
+.gw-dialog input.gw-field::placeholder{color:rgba(201,203,240,.4)!important}
+.gw-dialog input.gw-field:focus,.gw-dialog select.gw-field:focus{border-color:var(--gw-gold)!important}
