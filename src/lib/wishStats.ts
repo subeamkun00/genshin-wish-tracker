@@ -21,6 +21,7 @@ export type StatWish = {
   banner_type: string;
   obtained_at: string;
   source: string;
+  pity_count: number | null;
 };
 
 export type ManualPull = {
@@ -55,7 +56,7 @@ const norm = (s: string) => s.trim().toLocaleLowerCase();
 const compareIds = (a: string | null, b: string | null) =>
   !a || !b ? 0 : a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
 
-// Pity comes from the order of the history (imported rows carry no pity). Win / lose of each 50/50 is
+// Pity comes from the order of the history, unless you typed it in on the History page (pity_count). Win / lose of each 50/50 is
 // worked out from which banners were live on the day, then replaced by what you ticked on the Banners page.
 export function analyzeWishes(wishes: StatWish[], banners: HistoryBanner[], manual: ManualPull[]): Analysis {
   const sorted = [...wishes].sort(
@@ -74,9 +75,11 @@ export function analyzeWishes(wishes: StatWish[], banners: HistoryBanner[], manu
       if (w.banner_type !== pool) continue;
       counter += 1;
       if (w.rarity !== 5) continue;
+      const saved = Number(w.pity_count);
+      const hasSaved = Number.isInteger(saved) && saved >= 1 && saved <= BANNER_PITY_SETTINGS[pool].maxPity;
       const five: FiveStar = {
         id: w.id, name: w.item_name, itemType: w.item_type.toLowerCase(), bannerType: pool,
-        date: w.obtained_at, pity: counter, incomplete: !seenFive, outcome: null,
+        date: w.obtained_at, pity: hasSaved ? saved : counter, incomplete: !hasSaved && !seenFive, outcome: null,
       };
       fiveStars.push(five);
       last = five;

@@ -72,7 +72,7 @@ export default function Statistics() {
     setError("");
     const { data, error: queryError } = await supabase
       .from("wish_history")
-      .select("id, wish_id, item_name, item_type, rarity, banner_type, obtained_at, source")
+      .select("id, wish_id, item_name, item_type, rarity, banner_type, obtained_at, source, pity_count")
       .eq("game_account_id", accountId)
       .order("obtained_at", { ascending: false });
     if (queryError) { setError(queryError.message); setWishes([]); }
