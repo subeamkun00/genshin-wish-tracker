@@ -79,7 +79,7 @@ export default function Statistics() {
     else setWishes((data ?? []) as StatWish[]);
 
     // Results ticked on the Banners page. Older databases may not have every column yet.
-    const columns = "item_name, item_type, rarity, banner_type";
+    const columns = "item_name, item_type, rarity, banner_type, banner_key, rolls, created_at";
     const load = (select: string) => supabase.from("banner_pulls").select(select).eq("game_account_id", accountId);
     let { data: pulls, error: pullError } = await load(`${columns}, result, count_extra`);
     if (pullError) ({ data: pulls, error: pullError } = await load(`${columns}, result`));
@@ -87,6 +87,7 @@ export default function Statistics() {
     setManual(pullError ? [] : ((pulls ?? []) as unknown as Partial<ManualPull>[]).map((p) => ({
       item_name: p.item_name ?? "", item_type: p.item_type ?? "", rarity: p.rarity ?? 0, banner_type: p.banner_type ?? null,
       result: p.result ?? null, count_extra: !!p.count_extra,
+      banner_key: p.banner_key ?? "", rolls: p.rolls ?? 0, created_at: p.created_at ?? "",
     })));
     setLoadingWishes(false);
   }, []);
@@ -104,7 +105,9 @@ export default function Statistics() {
   const viewWishes = useMemo(() => wishes.filter(inView), [wishes, pool, period]); // eslint-disable-line react-hooks/exhaustive-deps
   const viewFive = useMemo(() => analysis.fiveStars.filter((f) => inView({ banner_type: f.bannerType, obtained_at: f.date })), [analysis, pool, period]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const total = viewWishes.length;
+  // Pulls spent on items that are only on the Banners page count towards the total too.
+  const bannerOnly = viewFive.filter((f) => f.fromBanner);
+  const total = viewWishes.length + bannerOnly.reduce((sum, f) => sum + f.pity, 0);
   const fourCount = viewWishes.filter((w) => w.rarity === 4).length;
   const threeCount = viewWishes.filter((w) => w.rarity === 3).length;
   const fiveRate = total ? (viewFive.length / total) * 100 : 0;
@@ -117,7 +120,6 @@ export default function Statistics() {
   const showFifty = pool === "all" || pool === "character_event" || pool === "weapon_event";
   if (showFifty) {
     for (const f of viewFive) if (f.bannerType === fiftyPool && f.outcome) fiftyCounts[f.outcome] += 1;
-    if (period === "all") for (const e of analysis.extras) if (e.bannerType === fiftyPool) fiftyCounts[e.result] += 1;
   }
   const decided = fiftyCounts.won + fiftyCounts.lost + fiftyCounts.radiance;
   const winRate = decided ? ((fiftyCounts.won + fiftyCounts.radiance) / decided) * 100 : null;
@@ -157,7 +159,7 @@ export default function Statistics() {
 
     {accounts.length === 0 ? <Card><p className="py-8 text-center text-gray-400">{t("Add a Genshin Impact account to view your statistics.", "เพิ่มบัญชี Genshin Impact เพื่อดูสถิติ")}</p></Card>
       : loadingWishes && wishes.length === 0 ? <p className="py-16 text-center text-gray-400">{t("Loading wish statistics...", "กำลังโหลดสถิติการสุ่ม...")}</p>
-      : wishes.length === 0 ? <Card><p className="py-8 text-center text-gray-400">{t("No wish history yet. Import your history on the Wish History page.", "ยังไม่มีประวัติการสุ่ม นำเข้าประวัติได้ที่หน้าประวัติการสุ่ม")}</p></Card>
+      : wishes.length === 0 && manual.length === 0 ? <Card><p className="py-8 text-center text-gray-400">{t("No wish history yet. Import your history on the Wish History page.", "ยังไม่มีประวัติการสุ่ม นำเข้าประวัติได้ที่หน้าประวัติการสุ่ม")}</p></Card>
       : <>
         <div className="space-y-2 rounded-xl border border-indigo-200/10 bg-[#0e1431]/60 p-3">
           <div className="flex flex-wrap gap-2">
@@ -216,7 +218,7 @@ export default function Statistics() {
         </Card>
 
         <p className="text-center text-xs text-indigo-100/45">
-          {t("History from", "ประวัติตั้งแต่")} {fmtDate(oldest?.obtained_at)} {t("to", "ถึง")} {fmtDate(wishes[0]?.obtained_at)} · {wishes.length.toLocaleString()} {t("wishes", "รายการ")} ({wishes.filter((w) => w.source === "import").length.toLocaleString()} {t("imported", "นำเข้า")}, {wishes.filter((w) => w.source === "manual").length.toLocaleString()} {t("manual", "เพิ่มเอง")})
+          {t("History from", "ประวัติตั้งแต่")} {fmtDate(oldest?.obtained_at)} {t("to", "ถึง")} {fmtDate(wishes[0]?.obtained_at)} · {wishes.length.toLocaleString()} {t("wishes", "รายการ")} ({wishes.filter((w) => w.source === "import").length.toLocaleString()} {t("imported", "นำเข้า")}, {wishes.filter((w) => w.source === "manual").length.toLocaleString()} {t("manual", "เพิ่มเอง")}){bannerOnly.length > 0 && ` · ${t("plus", "และ")} ${bannerOnly.length} ${t("5★ from the Banners page", "5★ จากหน้าตู้กิจกรรม")}`}
         </p>
       </>}
   </div>;

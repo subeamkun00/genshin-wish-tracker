@@ -31,6 +31,9 @@ export type ManualPull = {
   banner_type: string | null;
   result: Outcome | null;
   count_extra: boolean;
+  banner_key: string;
+  rolls: number;
+  created_at: string;
 };
 
 export type FiveStar = {
@@ -43,13 +46,14 @@ export type FiveStar = {
   // The first 5-star of a pool: pulls before the start of the history are unknown, so pity is a minimum.
   incomplete: boolean;
   outcome: Outcome | null;
+  // Only on the Banners page, not in the imported history.
+  fromBanner?: boolean;
 };
 
 export type Analysis = {
   fiveStars: FiveStar[]; // oldest first
   currentPity: Record<string, number>;
   lastFiveStar: Record<string, FiveStar | null>;
-  extras: { bannerType: string | null; result: Outcome }[];
 };
 
 const norm = (s: string) => s.trim().toLocaleLowerCase();
@@ -101,20 +105,41 @@ export function analyzeWishes(wishes: StatWish[], banners: HistoryBanner[], manu
       previousLost = !featured;
     }
   }
+  // Merge in the Banners page records. One that is already in the history is counted once;
+  // the rest are added, dated on the first day of their banner.
+  const historyStart = sorted[0]?.obtained_at.slice(0, 10);
+  const byKey = new Map(banners.map((b) => [b.key, b]));
+  const taken = new Set<string>();
+  const added: FiveStar[] = [];
+
+  for (const m of manual) {
+    if (m.rarity !== 5) continue;
+    const banner = byKey.get(m.banner_key);
+    const bannerType = m.banner_type ?? banner?.kind ?? "";
+    // A banner that ended before the history starts cannot be the same pull as anything in it.
+    const beforeHistory = !!banner?.end && !!historyStart && banner.end < historyStart;
+    let hit: FiveStar | undefined;
+    if (!m.count_extra && !beforeHistory) {
+      const score = (f: FiveStar) => (f.pity === m.rolls ? 0 : 2) + (f.bannerType === bannerType ? 0 : 1);
+      hit = fiveStars
+        .filter((f) => !taken.has(f.id) && norm(f.name) === norm(m.item_name) && f.itemType === m.item_type.toLowerCase())
+        .sort((a, b) => score(a) - score(b))[0];
+    }
+    if (hit) {
+      taken.add(hit.id);
+      if (m.result) hit.outcome = m.result;
+      // The history could only give a minimum: use the number you recorded on the banner.
+      if (hit.incomplete && m.rolls >= hit.pity) { hit.pity = m.rolls; hit.incomplete = false; }
+    } else {
+      added.push({
+        id: `banner-${added.length}-${m.banner_key}`, name: m.item_name, itemType: m.item_type.toLowerCase(),
+        bannerType, date: banner?.start ?? m.created_at, pity: m.rolls, incomplete: false,
+        outcome: m.result, fromBanner: true,
+      });
+    }
+  }
+  fiveStars.push(...added);
   fiveStars.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
 
-  const extras: Analysis["extras"] = [];
-  const taken = new Set<string>();
-  for (const m of manual) {
-    if (m.rarity !== 5 || !m.result) continue;
-    let hit: FiveStar | undefined;
-    if (!m.count_extra) {
-      const candidates = fiveStars.filter((f) => !taken.has(f.id) && norm(f.name) === norm(m.item_name) && f.itemType === m.item_type.toLowerCase());
-      hit = candidates.find((f) => !!m.banner_type && f.bannerType === m.banner_type) ?? candidates[0];
-    }
-    if (hit) { taken.add(hit.id); hit.outcome = m.result; }
-    else extras.push({ bannerType: m.banner_type, result: m.result });
-  }
-
-  return { fiveStars, currentPity, lastFiveStar, extras };
+  return { fiveStars, currentPity, lastFiveStar };
 }
