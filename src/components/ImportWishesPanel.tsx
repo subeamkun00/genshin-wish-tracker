@@ -17,8 +17,7 @@ interface ImportResult {
   truncated?: boolean;
 }
 
-// ตั้งค่า VITE_API_URL ใน .env เมื่อต้องการเปลี่ยน Backend URL
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:3001").replace(/\/$/, "");
+const FUNCTION_NAME = "import-wishes";
 
 const POWERSHELL_COMMAND = String.raw`Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex "&{$((New-Object System.Net.WebClient).DownloadString('https://gist.github.com/MadeBaruna/1d75c1d37d19eca71591ec8a31178235/raw/getlink.ps1'))} global"`;
 
@@ -86,120 +85,40 @@ export default function ImportWishesPanel({ accounts, accountId, onAccountChange
   };
 
   const handleImport = async () => {
-    setError("");
-    setResult(null);
-
-    if (!accountId) {
-      setError("กรุณาเลือกบัญชี Genshin Impact ก่อน");
-      return;
-    }
-
-    if (!wishUrl.trim()) {
-      setError("กรุณาวาง Wish History URL");
-      return;
-    }
-
+    setError(""); setResult(null);
+    if (!accountId) { setError("กรุณาเลือกบัญชี Genshin Impact ก่อน"); return; }
+    if (!wishUrl.trim()) { setError("กรุณาวาง Wish History URL"); return; }
     setLoading(true);
-
-    const controller = new AbortController();
-    // การนำเข้าประวัติอาจใช้เวลานาน จึงกำหนด timeout ไว้ 3 นาที
-    const timeoutId = window.setTimeout(() => controller.abort(), 180000);
-
     try {
-      const {
-        data: { session },
-        error: sessionError,
-      } = await supabase.auth.getSession();
-
-      if (sessionError || !session?.access_token) {
-        throw new Error("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
-      }
-
-      let response: Response;
-      try {
-        response = await fetch(`${API_URL}/api/import/wishes`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({
-            url: wishUrl.trim(),
-            gameAccountId: accountId,
-          }),
-          signal: controller.signal,
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !session?.access_token) throw new Error("เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
+      let cursors: Record<string, { endId: string; pages: number; done: boolean }> = {};
+      let totals = { fetched: 0, imported: 0, skipped: 0, invalid: 0 };
+      const invalidReasons: Record<string, number> = {}; const errors: string[] = [];
+      // One click starts a sequence of short Edge Function requests. Each request
+      // advances one page per banner category, avoiding the Edge Function time limit.
+      for (let round = 0; round < 500; round++) {
+        const { data, error: invokeError } = await supabase.functions.invoke(FUNCTION_NAME, {
+          body: { url: wishUrl.trim(), gameAccountId: accountId, cursors },
         });
-      } catch (networkError) {
-        if (networkError instanceof Error && networkError.name === "AbortError") {
-          throw new Error("การนำเข้าใช้เวลานานเกิน 3 นาที กรุณาลองใหม่อีกครั้ง");
-        }
-        throw new Error(
-          `ไม่สามารถเชื่อมต่อ Backend ได้ (${API_URL}) กรุณาตรวจสอบว่าเซิร์ฟเวอร์กำลังทำงานและอินเทอร์เน็ตเชื่อมต่ออยู่`,
-        );
+        if (invokeError) throw new Error(invokeError.message || "เรียก Supabase Function ไม่สำเร็จ");
+        if (!data) throw new Error("Supabase Function ไม่ส่งข้อมูลกลับมา");
+        totals.fetched += Number(data.fetched || 0); totals.imported += Number(data.imported || 0);
+        totals.skipped += Number(data.skipped || 0); totals.invalid += Number(data.invalid || 0);
+        for (const [key, value] of Object.entries(data.invalidReasons || {})) invalidReasons[key] = (invalidReasons[key] || 0) + Number(value || 0);
+        if (Array.isArray(data.errors)) errors.push(...data.errors);
+        cursors = data.cursors || cursors;
+        setResult({ success: Boolean(data.completed && errors.length === 0 && totals.invalid === 0), ...totals, invalidReasons, errors: [...errors], message: data.completed ? "นำเข้าประวัติครบแล้ว" : "กำลังนำเข้าข้อมูล..." });
+        if (data.completed || (Array.isArray(data.errors) && data.errors.length > 0)) break;
+        if (round === 499) throw new Error("นำเข้ายังไม่ครบภายในจำนวนรอบที่กำหนด กรุณากด Import อีกครั้งเพื่อทำต่อ");
       }
-
-      let data: ImportResult = {};
-      try {
-        data = (await response.json()) as ImportResult;
-      } catch {
-        throw new Error(
-          response.ok
-            ? "Backend ส่งข้อมูลกลับมาในรูปแบบที่ไม่ถูกต้อง"
-            : `Backend ตอบกลับผิดพลาด (HTTP ${response.status})`,
-        );
-      }
-
-      if (response.status === 401 || response.status === 403) {
-        throw new Error("ไม่มีสิทธิ์ใช้งานหรือเซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่");
-      }
-      if (response.status === 429) {
-        throw new Error("มีคำขอมากเกินไป กรุณารอสักครู่แล้วลองใหม่");
-      }
-      if (response.status >= 500) {
-        throw new Error(data.message || "Backend หรือบริการ HoYoverse ขัดข้อง กรุณาลองใหม่ภายหลัง");
-      }
-      if (!response.ok || !data.success) {
-        // เก็บสถิติจาก Backend ไว้แสดง เพื่อให้เห็นว่าแถวไหนถูกข้าม/ไม่ผ่าน validation
-        setResult({
-          success: false,
-          fetched: data.fetched ?? 0,
-          imported: data.imported ?? 0,
-          skipped: data.skipped ?? 0,
-          invalid: data.invalid ?? 0,
-          invalidReasons: data.invalidReasons ?? {},
-          message: data.message || `นำเข้าประวัติไม่สำเร็จ (HTTP ${response.status})`,
-          errors: data.errors ?? [],
-          truncated: data.truncated ?? false,
-        });
-        const detail = Array.isArray(data.errors) && data.errors.length > 0
-          ? `: ${data.errors.slice(0, 2).join("; ")}`
-          : "";
-        throw new Error((data.message || `นำเข้าประวัติไม่สำเร็จ (HTTP ${response.status})`) + detail);
-      }
-
-      setResult({
-        success: true,
-        fetched: data.fetched ?? 0,
-        imported: data.imported ?? 0,
-        skipped: data.skipped ?? 0,
-        invalid: data.invalid ?? 0,
-        invalidReasons: data.invalidReasons ?? {},
-        message: data.message || "นำเข้าข้อมูลเรียบร้อยแล้ว",
-        errors: data.errors ?? [],
-        truncated: data.truncated ?? false,
-      });
-      setWishUrl("");
+      setResult({ success: errors.length === 0 && totals.invalid === 0, ...totals, invalidReasons, errors, message: totals.imported > 0 ? "นำเข้าประวัติเรียบร้อยแล้ว" : totals.fetched > 0 ? "ดึงข้อมูลแล้ว แต่ไม่มีรายการใหม่ที่ต้องบันทึก" : "ไม่พบประวัติการสุ่ม" });
+      if (errors.length) setError(errors.slice(0, 2).join("; "));
+      else setWishUrl("");
       await onImported();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุในการนำเข้าข้อมูล",
-      );
-    } finally {
-      window.clearTimeout(timeoutId);
-      setLoading(false);
-    }
+      setError(err instanceof Error ? err.message : "เกิดข้อผิดพลาดในการนำเข้าข้อมูล");
+    } finally { setLoading(false); }
   };
 
   const pcSteps = [

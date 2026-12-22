@@ -1,0 +1,4 @@
+project_id = "genshin-wish-tracker"
+
+[functions.import-wishes]
+verify_jwt = true
