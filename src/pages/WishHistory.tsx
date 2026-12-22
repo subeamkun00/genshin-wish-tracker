@@ -49,6 +49,8 @@ interface WishPityDetails {
   pullNumber: Map<string, number>;
   fourStar: Map<string, number>;
   fiveStar: Map<string, number>;
+  // รายการที่คำนวณโรลเองไม่ได้ (แก้ไขได้) -> ค่าต่ำสุดที่เป็นไปได้จากประวัติที่มี
+  editable: Map<string, number>;
 }
 
 function compareWishChronology(a: Wish, b: Wish) {
@@ -63,6 +65,7 @@ function calculateWishPityDetails(wishes: Wish[]): WishPityDetails {
   const fourStar = new Map<string, number>();
   const fiveStar = new Map<string, number>();
   const byBanner = new Map<string, Wish[]>();
+  const editable = new Map<string, number>();
 
   for (const wish of wishes) {
     const list = byBanner.get(wish.banner_type) ?? [];
@@ -83,6 +86,11 @@ function calculateWishPityDetails(wishes: Wish[]): WishPityDetails {
       fourCounter += 1;
       fiveCounter += 1;
       pullNumber.set(wish.id, pullCounter);
+
+      if (wish.rarity === 4 && !hasFourStartingPoint) editable.set(wish.id, Math.min(fourCounter, 10));
+      if (wish.rarity === 5 && !hasFiveStartingPoint) {
+        editable.set(wish.id, Math.min(fiveCounter, wish.banner_type === "weapon_event" ? 80 : 90));
+      }
 
       if (wish.rarity === 4) {
         const saved = Number(wish.pity_count);
@@ -109,7 +117,7 @@ function calculateWishPityDetails(wishes: Wish[]): WishPityDetails {
     }
   }
 
-  return { pullNumber, fourStar, fiveStar };
+  return { pullNumber, fourStar, fiveStar, editable };
 }
 
 function getPityLabel(wish: Wish, details: WishPityDetails) {
@@ -123,6 +131,89 @@ function getPityLabel(wish: Wish, details: WishPityDetails) {
     return count ? `${count} / ${limit}` : "—";
   }
   return "—";
+}
+
+// ช่องแก้ไข "ออกในโรลที่" สำหรับรายการที่ประวัติไม่พอให้คำนวณ
+function PityEditor({ wish, label, min, onSaved }: {
+  wish: Wish;
+  label: string;
+  min: number;
+  onSaved: (id: string, pity: number) => void;
+}) {
+  const { t } = useLanguage();
+  const max = wish.rarity === 4 ? 10 : wish.banner_type === "weapon_event" ? 80 : 90;
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const save = async () => {
+    const pity = Number(value);
+    if (!Number.isInteger(pity) || pity < min || pity > max) {
+      setError(t(`Enter ${min}-${max}`, `ใส่เลข ${min}-${max}`));
+      return;
+    }
+    setSaving(true);
+    setError("");
+    const { data, error } = await supabase
+      .from("wish_history")
+      .update({ pity_count: pity })
+      .eq("id", wish.id)
+      .select("id");
+    setSaving(false);
+    // ถ้า RLS ไม่อนุญาต จะไม่มี error แต่ไม่มีแถวถูกแก้
+    if (error || !data?.length) {
+      setError(error?.message ?? t("Not saved: no permission to update.", "บันทึกไม่ได้: ไม่มีสิทธิ์แก้ไขข้อมูล"));
+      return;
+    }
+    onSaved(wish.id, pity);
+    setEditing(false);
+  };
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setValue(wish.pity_count === null ? "" : String(wish.pity_count));
+          setError("");
+          setEditing(true);
+        }}
+        className="ml-2 rounded-md border border-white/10 px-2.5 py-1 text-xs text-slate-300 hover:bg-white/10"
+        aria-label={`${t("Edit pity", "แก้ไขโรล")} ${wish.item_name} ${label}`}
+      >
+        {t("Edit", "แก้ไข")}
+      </button>
+    );
+  }
+
+  return (
+    <span className="ml-2 inline-flex flex-wrap items-center gap-1.5">
+      <input
+        type="number"
+        min={min}
+        max={max}
+        autoFocus
+        value={value}
+        disabled={saving}
+        placeholder={`${min}-${max}`}
+        aria-label={t("Pity when obtained", "ออกในโรลที่")}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !saving) void save();
+          if (e.key === "Escape") setEditing(false);
+        }}
+        className="w-20 rounded-md border border-white/20 bg-slate-950 px-2 py-1 text-sm text-slate-100"
+      />
+      <button type="button" onClick={save} disabled={saving} className="rounded-md bg-amber-400/20 px-2.5 py-1 text-xs text-amber-300 disabled:opacity-50">
+        {saving ? "..." : t("Save", "บันทึก")}
+      </button>
+      <button type="button" onClick={() => setEditing(false)} disabled={saving} className="rounded-md px-2 py-1 text-xs text-slate-400">
+        {t("Cancel", "ยกเลิก")}
+      </button>
+      {error && <span role="alert" className="text-xs text-red-400">{error}</span>}
+    </span>
+  );
 }
 
 export default function WishHistory() {
@@ -621,6 +712,16 @@ export default function WishHistory() {
                               <span className={`inline-flex rounded-md px-2.5 py-1 text-sm font-bold tabular-nums ${wish.rarity === 5 ? "bg-amber-400/10 text-amber-300" : "bg-violet-400/10 text-violet-300"}`}>
                                 {getPityLabel(wish, pityDetails)}
                               </span>
+                            )}
+                            {pityDetails.editable.has(wish.id) && (
+                              <PityEditor
+                                wish={wish}
+                                label={getPityLabel(wish, pityDetails)}
+                                min={pityDetails.editable.get(wish.id)!}
+                                onSaved={(id, pity) =>
+                                  setWishes((list) => list.map((item) => (item.id === id ? { ...item, pity_count: pity } : item)))
+                                }
+                              />
                             )}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3.5 text-sm text-slate-400">
