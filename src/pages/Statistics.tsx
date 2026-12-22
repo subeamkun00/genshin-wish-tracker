@@ -177,7 +177,7 @@ export default function Statistics() {
         </div>
 
         <Card title={t("Your 5★ timeline", "ไทม์ไลน์ 5★ ของคุณ")} subtitle={t("Bar = pulls it took. Green early, gold in soft pity, red near guarantee. + means counted from the start of your history.", "แท่ง = จำนวนครั้งที่ใช้ เขียว = เร็ว ทอง = ซอฟต์พิตตี้ แดง = ใกล้การันตี เครื่องหมาย + คือนับจากต้นประวัติที่มี อาจน้อยกว่าความจริง")}>
-          <FiveStarTimeline rows={viewFive} pool={pool} />
+          <FiveStarTimeline rows={[...viewFive].reverse()} pool={pool} />
           <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-indigo-100/60">
             {(Object.keys(OUTCOME_META) as Outcome[]).map((o) => <span key={o} className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[4px] border-2" style={{ borderColor: OUTCOME_META[o].color }} />{t(OUTCOME_META[o].en, OUTCOME_META[o].th)}</span>)}
           </div>
