@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { FileJson, FileSpreadsheet, Plus, Upload } from "lucide-react";
+import { FileJson, FileSpreadsheet, Upload } from "lucide-react";
 import ImportWishesPanel from "../components/ImportWishesPanel";
 import { supabase } from "../lib/supabase";
 import {
@@ -32,35 +32,11 @@ interface GameAccount {
   server: string;
 }
 
-interface WishForm {
-  item_name: string;
-  item_type: string;
-  banner_type: string;
-  rarity: number;
-  obtained_at: string;
-  pity_count: string;
-}
-
 const bannerNames: Record<string, string> = {
   character_event: "Character Event",
   weapon_event: "Weapon Event",
   standard: "Standard",
   chronicled_wish: "Chronicled Wish",
-};
-
-function getLocalDateTime() {
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 16);
-}
-
-const emptyForm: WishForm = {
-  item_name: "",
-  item_type: "character",
-  banner_type: "character_event",
-  rarity: 5,
-  obtained_at: getLocalDateTime(),
-  pity_count: "",
 };
 
 /**
@@ -157,9 +133,10 @@ export default function WishHistory() {
   const [selectedAccount, setSelectedAccount] = useState("");
   // /history?import=1 (old import links) opens the import panel straight away.
   const [searchParams, setSearchParams] = useSearchParams();
-  const [showImport, setShowImport] = useState(searchParams.get("import") === "1");
+  const [importOpen, setImportOpen] = useState(false);
+  const showImport = importOpen || searchParams.get("import") === "1";
   const closeImport = () => {
-    setShowImport(false);
+    setImportOpen(false);
     if (searchParams.has("import")) setSearchParams({}, { replace: true });
   };
   const [wishes, setWishes] = useState<Wish[]>([]);
@@ -198,15 +175,10 @@ export default function WishHistory() {
   };
 
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<WishForm>(emptyForm);
 
   // โหลดรายการ Game Accounts
   useEffect(() => {
@@ -329,7 +301,6 @@ export default function WishHistory() {
   // เปลี่ยน Game Account
   const handleAccountChange = (accountId: string) => {
     setSelectedAccount(accountId);
-    setMessage("");
     setError("");
 
     if (user) {
@@ -337,113 +308,6 @@ export default function WishHistory() {
         `selectedGameAccount:${user.id}`,
         accountId
       );
-    }
-  };
-
-  // เปลี่ยนค่าในฟอร์ม
-  const updateForm = (
-    field: keyof WishForm,
-    value: string | number
-  ) => {
-    setForm((previous) => ({
-      ...previous,
-      [field]: value,
-    }));
-  };
-
-  // เปิดฟอร์มเพิ่มประวัติ
-  const openAddForm = () => {
-    setForm({
-      ...emptyForm,
-      obtained_at: getLocalDateTime(),
-    });
-    setShowForm(true);
-    setMessage("");
-    setError("");
-  };
-
-  // บันทึกประวัติใหม่หรือแก้ไขประวัติเดิม
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    if (!selectedAccount) {
-      setError("Please select a Game Account.");
-      return;
-    }
-
-    const itemName = form.item_name.trim();
-
-    if (!itemName) {
-      setError("Please enter an item name.");
-      return;
-    }
-
-    if (!form.obtained_at) {
-      setError("Please select the obtained date.");
-      return;
-    }
-
-    const pity =
-      form.pity_count.trim() === ""
-        ? null
-        : Number(form.pity_count);
-
-    if (
-      pity !== null &&
-      (!Number.isInteger(pity) || pity < 1 || pity > 90)
-    ) {
-      setError("Pity must be a whole number between 1 and 90.");
-      return;
-    }
-
-    const obtainedDate = new Date(form.obtained_at);
-
-    if (Number.isNaN(obtainedDate.getTime())) {
-      setError("Invalid date.");
-      return;
-    }
-
-    const payload = {
-      game_account_id: selectedAccount,
-      banner_type: form.banner_type,
-      item_name: itemName,
-      item_type: form.item_type,
-      rarity: Number(form.rarity),
-      obtained_at: obtainedDate.toISOString(),
-      pity_count: pity,
-    };
-
-    setSaving(true);
-    setError("");
-    setMessage("");
-
-    try {
-      const { error } = await supabase
-        .from("wish_history")
-        .insert({
-          ...payload,
-          wish_id: null,
-          banner_id: null,
-          source: "manual",
-        });
-
-      if (error) throw error;
-      setMessage("Wish history added successfully.");
-      setShowForm(false);
-      setForm({
-        ...emptyForm,
-        obtained_at: getLocalDateTime(),
-      });
-
-      await loadWishes(selectedAccount);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong."
-      );
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -495,15 +359,6 @@ export default function WishHistory() {
 
         <div className="flex flex-wrap gap-2">
           <button
-            type="button"
-            onClick={() => setShowImport((open) => !open)}
-            aria-expanded={showImport}
-            className="gw-action"
-          >
-            <Upload size={17} aria-hidden="true" />
-            {t('Import Wishes', 'นำเข้าประวัติการสุ่ม')}
-          </button>
-          <button
             onClick={handleExportCSV}
             disabled={!selectedAccount || loading || filteredWishes.length === 0}
             className="gw-action"
@@ -520,12 +375,13 @@ export default function WishHistory() {
             {t('Backup JSON', 'สำรองข้อมูล JSON')}
           </button>
           <button
-            onClick={openAddForm}
-            disabled={!selectedAccount}
+            type="button"
+            onClick={() => setImportOpen(true)}
+            aria-haspopup="dialog"
             className="gw-action gw-action-main"
           >
-            <Plus size={17} aria-hidden="true" />
-            {t('+ Add Wish', 'เพิ่มประวัติการสุ่ม')}
+            <Upload size={17} aria-hidden="true" />
+            {t('Import Wishes', 'นำเข้าประวัติการสุ่ม')}
           </button>
         </div>
       </div>
@@ -557,11 +413,9 @@ export default function WishHistory() {
 
       {showImport && (
         <ImportWishesPanel
+          accounts={accounts}
           accountId={selectedAccount}
-          accountLabel={(() => {
-            const account = accounts.find((a) => a.id === selectedAccount);
-            return account ? `${account.nickname || "Genshin Account"} - UID ${account.uid}` : "";
-          })()}
+          onAccountChange={handleAccountChange}
           onImported={() => loadWishes(selectedAccount)}
           onClose={closeImport}
         />
@@ -571,159 +425,6 @@ export default function WishHistory() {
       {error && (
         <div className="rounded-lg bg-red-50 p-4 text-red-600">
           {error}
-        </div>
-      )}
-
-      {message && (
-        <div className="rounded-lg bg-green-50 p-4 text-green-700">
-          {message}
-        </div>
-      )}
-
-      {/* Add / Edit Form */}
-      {showForm && (
-        <div className="gw-dark-card rounded-xl p-5 shadow-sm">
-          <div className="flex justify-between items-center mb-5">
-            <h2 className="text-xl font-bold">{t('Add New Wish', 'เพิ่มประวัติการสุ่ม')}</h2>
-
-            <button
-              onClick={() => setShowForm(false)}
-              className="text-gray-500 hover:text-gray-800"
-              type="button"
-            >
-              {t('Close', 'ปิด')}
-            </button>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                {t('Item Name', 'ชื่อไอเทม')}
-              </label>
-              <input
-                type="text"
-                value={form.item_name}
-                onChange={(e) =>
-                  updateForm("item_name", e.target.value)
-                }
-                placeholder="Example: Furina, Neuvillette, Staff of Homa"
-                className="w-full border rounded-lg p-3"
-                maxLength={100}
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  {t('Item Type', 'ประเภทไอเทม')}
-                </label>
-                <select
-                  value={form.item_type}
-                  onChange={(e) =>
-                    updateForm("item_type", e.target.value)
-                  }
-                  className="w-full border rounded-lg p-3"
-                >
-                  <option value="character">{t('Character', 'ตัวละคร')}</option>
-                  <option value="weapon">{t('Weapon', 'อาวุธ')}</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  {t('Rarity', 'ระดับดาว')}
-                </label>
-                <select
-                  value={form.rarity}
-                  onChange={(e) =>
-                    updateForm("rarity", Number(e.target.value))
-                  }
-                  className="w-full border rounded-lg p-3"
-                >
-                  <option value={5}>{t('5 Star', '5 ดาว')}</option>
-                  <option value={4}>{t('4 Star', '4 ดาว')}</option>
-                  <option value={3}>{t('3 Star', '3 ดาว')}</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                {t('Banner Type', 'ประเภทตู้')}
-              </label>
-              <select
-                value={form.banner_type}
-                onChange={(e) =>
-                  updateForm("banner_type", e.target.value)
-                }
-                className="w-full border rounded-lg p-3"
-              >
-                <option value="character_event">
-                  {t('Character Event', 'กิจกรรมตัวละคร')}
-                </option>
-                <option value="weapon_event">{t('Weapon Event', 'กิจกรรมอาวุธ')}</option>
-                <option value="standard">{t('Standard', 'ตู้ถาวร')}</option>
-                <option value="chronicled_wish">{t('Chronicled Wish', 'รวมคำอธิษฐาน')}</option>
-              </select>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  {t('Obtained Date', 'วันที่ได้รับ')}
-                </label>
-                <input
-                  type="datetime-local"
-                  value={form.obtained_at}
-                  onChange={(e) =>
-                    updateForm("obtained_at", e.target.value)
-                  }
-                  className="w-full border rounded-lg p-3"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  {t('Pity Count (Optional)', 'จำนวน Pity (ไม่บังคับ)')}
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={90}
-                  value={form.pity_count}
-                  onChange={(e) =>
-                    updateForm("pity_count", e.target.value)
-                  }
-                  placeholder="Example: 75"
-                  className="w-full border rounded-lg p-3"
-                />
-              </div>
-            </div>
-
-            <p className="text-xs text-gray-500">
-              {t("Pity is counted separately for each banner. If the available history starts after an unknown earlier pull, the value stays blank until the first recorded 5-star.", "Pity จะนับแยกตามประเภทตู้ หากประวัติที่นำเข้าเริ่มกลางทาง ระบบจะยังไม่เดาค่าจนกว่าจะพบ 5 ดาวครั้งแรกในข้อมูลที่มี")}
-            </p>
-
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="submit"
-                disabled={saving}
-                className="rounded-lg bg-purple-600 px-5 py-3 text-white hover:bg-purple-700 disabled:opacity-50"
-              >
-                {saving ? "Saving..." : "Add Wish"}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                className="rounded-lg bg-gray-100 px-5 py-3 hover:bg-gray-200"
-              >
-                {t('Cancel', 'ยกเลิก')}
-              </button>
-            </div>
-          </form>
         </div>
       )}
 
